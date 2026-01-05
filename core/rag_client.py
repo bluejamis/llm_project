@@ -117,7 +117,7 @@ class RagClient:
         return "\n\n".join(blocks)
 
 
-# 간단 테스트용
+# 테스트용
 if __name__ == "__main__":
     client = RagClient()
 

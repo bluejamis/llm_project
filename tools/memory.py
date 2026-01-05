@@ -1,7 +1,5 @@
 """
 core/memory.py
-
-- 단기 메모리 (ChatMemory: 요약 + 현재 대화)
 - 장기 메모리 (ProfileStore, EpisodicStore, MemoryManager)
 - 메모리 관련 Tool 함수 (read_memory / write_memory / delete_memory)
 - OpenAI tool-calling용 schema 정의
@@ -17,9 +15,6 @@ from typing import Any, Dict, List, Optional
 
 from core.rag_client import RagClient
 from langchain_core.tools import tool
-
-
-
 
 
 # =========================
@@ -324,8 +319,8 @@ _memory_manager = MemoryManager(user_id="default")
 @tool
 def read_memory(query: str, top_k: int = 5) -> str:
     """
-    사용자의 장기 메모리(프로필 / 에피소드)에서 주어진 쿼리와 관련된 정보를 검색합니다.
-    과거 세션 내용, 장기 프로젝트 맥락, 사용자 배경 정보가 필요할 때 사용하세요.
+    사용자의 장기 메모리(프로필 / 에피소드)에서 주어진 쿼리와 관련된 정보를 검색.
+    예: 과거 세션 내용, 장기 프로젝트 맥락, 사용자 배경 정보 등
     """
     return _memory_manager.read_memory(query=query, top_k=top_k)
 
@@ -339,8 +334,8 @@ def write_memory(
     tags: Optional[List[str]] = None,
 ) -> str:
     """
-    사용자에 대해 앞으로도 도움이 될 정보를 메모리에 저장합니다.
-    예: 전공, 취업 선호, 장기 프로젝트 요약, 반복적으로 사용될 중요 정보 등.
+    사용자에 대해 앞으로도 도움이 될 정보를 메모리에 저장.
+    예: 전공, 취업 선호, 장기 프로젝트 요약, 반복적으로 사용될 중요 정보 등
 
     memory_type:
         - "profile" : 사용자 프로필/설정/선호 (JSON 형식 권장)
@@ -375,6 +370,4 @@ def delete_memory(memory_type: str) -> str:
         return _memory_manager.clear_all_long_term()
 
     return f"지원하지 않는 memory_type 입니다: {memory_type}"
-
-
 

@@ -1,14 +1,13 @@
 """
 tools/rag_mcp.py
 
-[상현(B) 담당: RAG 핵심 모듈]
+[RAG 핵심 모듈]
 - PDF/이미지/텍스트를 받아서 벡터 DB에 인덱싱
 - 질의(query)를 받아서 관련 문단들을 검색
 - OpenAI Tool Calling에서 쓸 수 있는 rag_search_tool + schema 포함
 
-업그레이드 내역:
-1. 임베딩 모델: paraphrase-multilingual-MiniLM-L12-v2 (한국어 지원 강화)
-2. 청킹 전략: RecursiveCharacterTextSplitter (문맥 유지)
+임베딩 모델: paraphrase-multilingual-MiniLM-L12-v2 (한국어 지원)
+청킹: RecursiveCharacterTextSplitter (문맥 유지)
 """
 
 from __future__ import annotations
@@ -26,8 +25,7 @@ import pypdf
 from PIL import Image
 import pytesseract
 
-# [필수] 텍스트를 의미 단위로 자르기 위한 라이브러리
-# pip install langchain langchain-text-splitters 필요
+# 텍스트를 의미 단위로 자르기 위한 라이브러리
 try:
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 except ImportError:
@@ -57,7 +55,7 @@ client = chromadb.PersistentClient(
 COLLECTION_NAME = "job_docs"
 collection = client.get_or_create_collection(name=COLLECTION_NAME)
 
-# [Upgrade 1] 더 가벼운 모델로 교체 (80MB)
+# 가벼운 임베딩 모델 (80MB) 사용
 EMBED_MODEL_NAME = "distiluse-base-multilingual-cased-v1"
 _embed_model: Optional[SentenceTransformer] = None
 
@@ -95,7 +93,7 @@ def extract_text_from_image(file_path: str | Path) -> str:
 
 
 # =========================
-# [Upgrade 2] 텍스트 청크 분할 고도화
+# 텍스트 청크 분할
 # =========================
 
 def split_into_chunks(text: str, chunk_size: int = 600, chunk_overlap: int = 100) -> List[str]:
@@ -154,7 +152,7 @@ def index_document(
     if doc_id is None:
         doc_id = str(uuid.uuid4())
 
-    # 개선된 청킹 함수 사용
+    # 청킹
     chunks = split_into_chunks(text, chunk_size=chunk_size, chunk_overlap=100)
 
     if not chunks:
@@ -272,10 +270,10 @@ def rag_search_tool(query: str, top_k: int = 5) -> str:
     """
     # [Lazy Indexing] 검색 요청 시 DB가 비어있으면 자동 인덱싱 수행
     if collection.count() == 0:
-        print("⚠️ [RAG] DB is empty. Performing lazy indexing...")
+        print("Warning: [RAG] DB is empty. Performing lazy indexing...")
         initialize_index()
 
-    print(f"🔍 RAG Search Query: {query}")
+    print(f"RAG Search Query: {query}")
     hits = search_docs(query=query, top_k=top_k)
     
     if not hits:
@@ -290,34 +288,6 @@ def rag_search_tool(query: str, top_k: int = 5) -> str:
         ensure_ascii=False,
         indent=2,
     )
-
-
-rag_search_tool_schema = {
-    "type": "function",
-    "function": {
-        "name": "rag_search_tool",
-        "description": (
-            "사용자가 질문한 주제에 대해, 미리 인덱싱된 문서들(PDF/이미지 OCR 등) "
-            "중에서 관련된 문단들을 검색합니다. 이력서, 공고문, 강의 노트 등을 기반으로 "
-            "정확한 답변을 하고 싶을 때 사용하세요."
-        ),
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "사용자의 자연어 질문. 예: 'RAG가 뭐야?'",
-                },
-                "top_k": {
-                    "type": "integer",
-                    "description": "가져올 최대 문단 수 (기본 3~5 권장).",
-                    "default": 3,
-                },
-            },
-            "required": ["query"],
-        },
-    },
-}
 
 
 # =========================
